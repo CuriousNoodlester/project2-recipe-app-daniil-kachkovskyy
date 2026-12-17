@@ -1,3 +1,5 @@
+import 'recipe_share_screen.dart';
+import '../providers/data_provider.dart';
 import 'pantry_screen.dart';
 import 'planner_screen.dart';
 
@@ -24,7 +26,6 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   late final firestoreService = context.read<FirestoreService>();
-  late Stream<List<Recipe>> recipeStream = firestoreService.getRecipes();
   final searchController = TextEditingController();
 
   String searchQuery = '';
@@ -37,35 +38,6 @@ class _HomeScreenState extends State<HomeScreen> {
   void dispose() {
     searchController.dispose();
     super.dispose();
-  }
-
-  String normalizeText(String text) {
-    return text
-        .toLowerCase()
-        .trim()
-        .replaceAll(RegExp(r'[áàãâ]'), 'a')
-        .replaceAll(RegExp(r'[éèê]'), 'e')
-        .replaceAll(RegExp(r'[íìî]'), 'i')
-        .replaceAll(RegExp(r'[óòõô]'), 'o')
-        .replaceAll(RegExp(r'[úùûü]'), 'u')
-        .replaceAll('ç', 'c');
-  }
-
-  List<Recipe> filteredRecipes(List<Recipe> recipes) {
-    final query = normalizeText(searchQuery);
-
-    return recipes.where((recipe) {
-      final matchesFilter =
-          selectedFilter == 'Todas' ||
-          (selectedFilter == 'Favoritas' && recipe.isFavorite) ||
-          recipe.category == selectedFilter;
-
-      final matchesSearch =
-          normalizeText(recipe.name).contains(query) ||
-          normalizeText(recipe.ingredients).contains(query);
-
-      return matchesFilter && matchesSearch;
-    }).toList();
   }
 
   void message(String text) {
@@ -116,6 +88,26 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           IconButton(
+            tooltip: 'Ler receita',
+            icon: const Icon(Icons.qr_code_scanner),
+            onPressed: () async {
+              final recipe = await Navigator.push<Recipe>(
+                context,
+                MaterialPageRoute(builder: (_) => const ReadRecipeScreen()),
+              );
+              if (!mounted || recipe == null) return;
+              searchController.clear();
+              setState(() {
+                selectedFilter = 'Todas';
+                searchQuery = '';
+              });
+              await saveChange(
+                firestoreService.addRecipe(recipe),
+                'Receita importada com sucesso!',
+              );
+            },
+          ),
+          IconButton(
             tooltip: 'Descobrir receitas',
             icon: const Icon(Icons.explore_outlined),
             onPressed: () async {
@@ -138,14 +130,12 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
       body: StreamBuilder<List<Recipe>>(
-        stream: recipeStream,
+        stream: context.watch<DataProvider>().recipes,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
             return Center(
               child: TextButton(
-                onPressed: () => setState(
-                  () => recipeStream = firestoreService.getRecipes(),
-                ),
+                onPressed: context.read<DataProvider>().retry,
                 child: const Text(
                   'Erro ao carregar as receitas. Tentar novamente',
                 ),
@@ -156,7 +146,11 @@ class _HomeScreenState extends State<HomeScreen> {
             return const Center(child: CircularProgressIndicator());
           }
           final recipes = snapshot.requireData;
-          final visibleRecipes = filteredRecipes(recipes);
+          final visibleRecipes = context.read<DataProvider>().filteredRecipes(
+            recipes,
+            selectedFilter,
+            searchQuery,
+          );
           return Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -343,7 +337,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       title: const Text('Eliminar receita'),
 
                                       content: Text(
-                                        'Tem a certeza de que pretende eliminar "${recipe.name}"?',
+                                        'Eliminar "${recipe.name}" e todos os seus ficheiros?',
                                       ),
 
                                       actions: [

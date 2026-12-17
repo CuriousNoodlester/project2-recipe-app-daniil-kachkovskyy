@@ -1,3 +1,5 @@
+import 'api_cache.dart';
+
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -25,7 +27,7 @@ class ProductService {
     };
     final response =
         await (client == null
-                ? http.get(uri, headers: headers)
+                ? ApiCache.shared.get(uri, headers: headers)
                 : client.get(uri, headers: headers))
             .timeout(const Duration(seconds: 8));
     if (response.statusCode == 404) return null;

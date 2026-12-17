@@ -1,3 +1,5 @@
+import 'providers/data_provider.dart';
+
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart' show User;
@@ -28,10 +30,7 @@ Future<void> main() async {
   }
   runApp(
     MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (_) => AuthProvider()),
-        ChangeNotifierProvider(create: (_) => SettingsProvider()),
-      ],
+      providers: [ChangeNotifierProvider(create: (_) => AuthProvider())],
       child: const Plated(),
     ),
   );
@@ -64,7 +63,13 @@ class Plated extends StatelessWidget {
         return Provider<FirestoreService>(
           key: ValueKey(user.uid),
           create: (_) => FirestoreService(user.uid),
-          child: const AppShell(home: HomeScreen()),
+          child: ChangeNotifierProvider(
+            create: (context) => DataProvider(context.read<FirestoreService>()),
+            child: ChangeNotifierProvider(
+              create: (_) => SettingsProvider(user.uid),
+              child: const AppShell(home: HomeScreen()),
+            ),
+          ),
         );
       },
     );
@@ -80,7 +85,7 @@ class AppShell extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Plated',
-      themeMode: context.watch<SettingsProvider>().mode,
+      themeMode: context.watch<SettingsProvider?>()?.mode ?? ThemeMode.system,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: seed),
         scaffoldBackgroundColor: const Color(0xFFFAF8F5),

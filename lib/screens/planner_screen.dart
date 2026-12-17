@@ -17,6 +17,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
   late final planner = PlannerService(source.recipesCollection.parent!.id);
   late final recipes = source.getRecipes();
   DateTime week = monday(DateTime.now());
+  int selected = DateTime.now().weekday - 1;
   late Stream<Plan> plans = planner.watchWeek(week);
   late Stream<Set<String>> checks = planner.checked(week);
   static const days = [
@@ -30,6 +31,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
   ];
   String date(DateTime day) => '${day.day}/${day.month}';
   void move(DateTime day) => setState(() {
+    selected = day.weekday - 1;
     week = monday(day);
     plans = planner.watchWeek(week);
     checks = planner.checked(week);
@@ -99,61 +101,125 @@ class _PlannerScreenState extends State<PlannerScreen> {
     );
   }
 
-  Widget calendar(Plan plan, Map<String, Recipe> all) => ListView.builder(
-    key: PageStorageKey(dayId(week)),
-    padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
-    itemCount: 7,
-    itemBuilder: (context, index) {
-      final day = shiftDay(week, index);
-      final id = dayId(day);
-      final items = plan[id] ?? {};
-      final today = DateUtils.isSameDay(day, DateTime.now());
-      return Card(
-        clipBehavior: Clip.antiAlias,
-        child: ExpansionTile(
-          key: PageStorageKey('day-$id'),
-          initiallyExpanded:
-              today || (index == 0 && week != monday(DateTime.now())),
-          leading: CircleAvatar(
-            backgroundColor: today
-                ? Theme.of(context).colorScheme.primaryContainer
-                : null,
-            child: Text('${day.day}'),
-          ),
-          title: Text('${days[index]}${today ? " · Hoje" : ""}'),
-          subtitle: Text(
-            items.isEmpty
-                ? 'Sem refeições'
-                : items.values
-                      .map((key) => all[key]?.name ?? 'Receita indisponível')
-                      .join(' · '),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-          children: [
-            for (final entry in slots.entries)
-              ListTile(
-                title: Text(
-                  items[entry.key] == null
-                      ? 'Escolher receita'
-                      : all[items[entry.key]]?.name ?? 'Receita indisponível',
+  Widget calendar(Plan plan, Map<String, Recipe> all) {
+    final colors = Theme.of(context).colorScheme;
+    final day = shiftDay(week, selected);
+    final id = dayId(day);
+    final meals = plan[id] ?? {};
+    const icons = [
+      Icons.free_breakfast_outlined,
+      Icons.restaurant_outlined,
+      Icons.bakery_dining_outlined,
+      Icons.dinner_dining_outlined,
+    ];
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
+      children: [
+        Row(
+          children: List.generate(7, (i) {
+            final d = shiftDay(week, i);
+            final active = i == selected;
+            final hasMeals = plan[dayId(d)]?.isNotEmpty ?? false;
+            final ink = active ? colors.onPrimary : colors.onSurface;
+            return Expanded(
+              child: Semantics(
+                selected: active,
+                label:
+                    '${days[i]}, ${date(d)}${hasMeals ? ", com refeições" : ""}',
+                child: Material(
+                  color: active ? colors.primary : Colors.transparent,
+                  borderRadius: BorderRadius.circular(16),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => setState(() => selected = i),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 9),
+                      child: Column(
+                        children: [
+                          FittedBox(
+                            child: Text(
+                              days[i].substring(0, 3),
+                              style: TextStyle(color: ink, fontSize: 12),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          FittedBox(
+                            child: Text(
+                              '${d.day}',
+                              style: TextStyle(
+                                color: ink,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 5),
+                          Container(
+                            width: 5,
+                            height: 5,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: hasMeals ? ink : Colors.transparent,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
-                subtitle: Text(
-                  all[items[entry.key]] != null &&
-                          !fitsMeal(entry.key, all[items[entry.key]]!.category)
-                      ? "${entry.value} · Rever categoria"
-                      : entry.value,
-                ),
-                trailing: Icon(
-                  items[entry.key] == null ? Icons.add : Icons.edit_outlined,
-                ),
-                onTap: () => choose(id, entry.key, items[entry.key], all),
               ),
-          ],
+            );
+          }),
         ),
-      );
-    },
-  );
+        Padding(
+          padding: const EdgeInsets.fromLTRB(6, 24, 6, 12),
+          child: Text(
+            DateUtils.isSameDay(day, DateTime.now())
+                ? 'Hoje · ${days[selected]}'
+                : days[selected],
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+        ),
+        Card(
+          margin: EdgeInsets.zero,
+          elevation: 0,
+          color: colors.surfaceContainerLow,
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              for (final (i, entry) in slots.entries.indexed) ...[
+                if (i > 0) const Divider(height: 1, indent: 56, endIndent: 16),
+                Builder(
+                  builder: (context) {
+                    final key = meals[entry.key];
+                    final r = all[key];
+                    return ListTile(
+                      minVerticalPadding: 14,
+                      leading: Icon(icons[i], color: colors.primary),
+                      title: Text(entry.value),
+                      subtitle: key == null
+                          ? null
+                          : Text(
+                              r == null
+                                  ? 'Receita indisponível'
+                                  : fitsMeal(entry.key, r.category)
+                                  ? r.name
+                                  : '${r.name} · Rever categoria',
+                            ),
+                      trailing: Icon(
+                        key == null ? Icons.add : Icons.chevron_right,
+                      ),
+                      onTap: () => choose(id, entry.key, key, all),
+                    );
+                  },
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 
   Widget shopping(Plan plan, Map<String, Recipe> all) {
     final ids = plan.values.expand((d) => d.values).toList();
@@ -243,6 +309,33 @@ class _PlannerScreenState extends State<PlannerScreen> {
       appBar: AppBar(
         title: const Text('Plano semanal'),
         actions: [
+          IconButton(
+            tooltip: 'Limpar semana',
+            icon: const Icon(Icons.event_busy_outlined),
+            onPressed: () async {
+              final start = week;
+              final ok = await showDialog<bool>(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: const Text('Limpar semana?'),
+                  content: Text(
+                    'Apagar as refeições e as marcações de compras de ${date(start)} a ${date(shiftDay(start, 6))}? As receitas ficam guardadas. Esta ação é irreversível.',
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx, false),
+                      child: const Text('Cancelar'),
+                    ),
+                    FilledButton(
+                      onPressed: () => Navigator.pop(ctx, true),
+                      child: const Text('Limpar'),
+                    ),
+                  ],
+                ),
+              );
+              if (ok == true && mounted) await save(planner.clearWeek(start));
+            },
+          ),
           TextButton(
             onPressed: () => move(DateTime.now()),
             child: const Text('Hoje'),
@@ -263,7 +356,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
               children: [
                 IconButton(
                   tooltip: 'Semana anterior',
-                  onPressed: () => move(shiftDay(week, -7)),
+                  onPressed: () => move(shiftDay(week, selected - 7)),
                   icon: const Icon(Icons.chevron_left),
                 ),
                 Flexible(
@@ -274,7 +367,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
                 ),
                 IconButton(
                   tooltip: 'Semana seguinte',
-                  onPressed: () => move(shiftDay(week, 7)),
+                  onPressed: () => move(shiftDay(week, selected + 7)),
                   icon: const Icon(Icons.chevron_right),
                 ),
               ],

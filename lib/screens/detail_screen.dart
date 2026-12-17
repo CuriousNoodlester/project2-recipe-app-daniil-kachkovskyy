@@ -1,3 +1,5 @@
+import 'recipe_share_screen.dart';
+import 'media_screen.dart';
 import 'nutrition_screen.dart';
 
 import 'package:provider/provider.dart';
@@ -42,6 +44,14 @@ class _DetailScreenState extends State<DetailScreen> {
 
             actions: [
               IconButton(
+                tooltip: 'Partilhar receita',
+                icon: const Icon(Icons.qr_code),
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => ShareRecipeScreen(recipe)),
+                ),
+              ),
+              IconButton(
                 icon: Icon(
                   recipe.isFavorite ? Icons.favorite : Icons.favorite_border,
                   color: recipe.isFavorite ? Colors.red : null,
@@ -80,6 +90,15 @@ class _DetailScreenState extends State<DetailScreen> {
                   ],
                 ),
 
+                const SizedBox(height: 14),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.photo_library_outlined),
+                  label: const Text('Fotografias e vídeo'),
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => MediaScreen(recipe.id)),
+                  ),
+                ),
                 const SizedBox(height: 24),
 
                 const Text(
@@ -130,7 +149,7 @@ class _DetailScreenState extends State<DetailScreen> {
                     MaterialPageRoute(builder: (_) => NutritionScreen(recipe)),
                   ),
                   icon: const Icon(Icons.calculate_outlined),
-                  label: const Text('Calcular energia'),
+                  label: const Text('Calcular nutrientes'),
                 ),
               ],
             ),

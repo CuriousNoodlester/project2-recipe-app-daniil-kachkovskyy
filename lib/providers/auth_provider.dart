@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuthException;
 import 'package:flutter/material.dart';
 
@@ -42,9 +45,46 @@ class AuthProvider extends ChangeNotifier {
 }
 
 class SettingsProvider extends ChangeNotifier {
+  final DocumentReference<Map<String, dynamic>> ref;
+  late final StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>
+  subscription;
   ThemeMode mode = ThemeMode.system;
-  void setTheme(ThemeMode value) {
-    mode = value;
+  bool failed = false;
+  bool closed = false;
+  SettingsProvider(String uid)
+    : ref = FirebaseFirestore.instance.doc('users/$uid/settings/appearance') {
+    subscription = ref.snapshots().listen((doc) {
+      if (closed) return;
+      mode = decode(doc.data()?['theme']);
+      failed = false;
+      notifyListeners();
+    }, onError: (_) => reportError());
+  }
+  static ThemeMode decode(Object? name) => ThemeMode.values.firstWhere(
+    (v) => v.name == name,
+    orElse: () => ThemeMode.system,
+  );
+  void reportError() {
+    if (closed) return;
+    failed = true;
     notifyListeners();
+  }
+
+  Future<void> setTheme(ThemeMode value) async {
+    mode = value;
+    failed = false;
+    notifyListeners();
+    try {
+      await ref.set({'theme': value.name});
+    } catch (_) {
+      reportError();
+    }
+  }
+
+  @override
+  void dispose() {
+    closed = true;
+    subscription.cancel();
+    super.dispose();
   }
 }

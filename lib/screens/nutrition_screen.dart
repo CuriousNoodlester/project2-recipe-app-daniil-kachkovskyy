@@ -38,12 +38,22 @@ class _NutritionScreenState extends State<NutritionScreen> {
   @override
   Widget build(BuildContext context) {
     final items = widget.recipe.items;
+    String total(double? Function(FoodEnergy) read) {
+      double value = 0;
+      for (final e in selected.entries) {
+        final amount = e.value.scaled(read(e.value), weights[e.key]!);
+        if (amount == null) return 'sem dados';
+        value += amount;
+      }
+      return '${value.toStringAsFixed(1).replaceAll(".", ",")} g';
+    }
+
     final sum = selected.entries.fold<double>(
       0,
       (n, e) => n + e.value.forWeight(weights[e.key]!),
     );
     return Scaffold(
-      appBar: AppBar(title: const Text('Energia da receita')),
+      appBar: AppBar(title: const Text('Nutrição da receita')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
@@ -59,6 +69,13 @@ class _NutritionScreenState extends State<NutritionScreen> {
                   : '${selected.length == items.length ? "Total estimado" : "Subtotal"} · ${sum.round()} kcal',
               style: Theme.of(context).textTheme.headlineSmall,
             ),
+            if (selected.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Text(
+                  'Proteína · ${total((f) => f.protein)}\nHidratos de carbono · ${total((f) => f.carbs)}\nGordura · ${total((f) => f.fat)}',
+                ),
+              ),
             Text(
               '${selected.length} de ${items.length} ingredientes incluídos',
             ),

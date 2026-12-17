@@ -1,0 +1,20 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function owner(uid) {
+      return request.auth != null && request.auth.uid == uid
+        && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+    match /users/{uid}/recipes/{recipe}/{path=**} {
+      allow list: if owner(uid);
+    }
+    match /users/{uid}/recipes/{recipe}/{file} {
+      allow get, delete: if owner(uid);
+      allow create: if owner(uid) && request.resource.size > 0
+        && ((file.matches('photo[1-6]') && request.resource.size <= 3 * 1024 * 1024
+              && request.resource.contentType.matches('image/(jpeg|png|webp)'))
+          || (file == 'tutorial' && request.resource.size <= 25 * 1024 * 1024
+              && request.resource.contentType == 'video/mp4'));
+    }
+  }
+}

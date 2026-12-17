@@ -31,6 +31,10 @@ class _ScannerScreenState extends State<ScannerScreen> {
       loading = true;
     });
     try {
+      if (code.startsWith('PLATED1:') || code.startsWith('P1:')) {
+        warning = 'Para importar uma receita, usa Ler receita no ecrã inicial.';
+        return;
+      }
       final result = await ProductService.ingredient(code);
       if (!mounted) return;
       draft.name.text = result ?? '';

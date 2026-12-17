@@ -1,3 +1,5 @@
+import 'api_cache.dart';
+
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -16,7 +18,16 @@ double? grams(String text) {
 class FoodEnergy {
   final String name;
   final double kcal100;
-  const FoodEnergy(this.name, this.kcal100);
+  final double? protein, carbs, fat;
+  const FoodEnergy(
+    this.name,
+    this.kcal100, {
+    this.protein,
+    this.carbs,
+    this.fat,
+  });
+  double? scaled(double? per100, double weight) =>
+      per100 == null ? null : per100 * weight / 100;
   double forWeight(double weight) => kcal100 * weight / 100;
 }
 
@@ -53,8 +64,9 @@ class NutritionService {
       'dataType': 'SR Legacy',
       'pageSize': '12',
     });
-    final response = await (client == null ? http.get(uri) : client.get(uri))
-        .timeout(const Duration(seconds: 10));
+    final response =
+        await (client == null ? ApiCache.shared.get(uri) : client.get(uri))
+            .timeout(const Duration(seconds: 10));
     if (response.statusCode == 429) {
       throw StateError('Limite de pedidos atingido. Tenta mais tarde.');
     }
@@ -62,6 +74,14 @@ class NutritionService {
     final foods = jsonDecode(utf8.decode(response.bodyBytes))['foods'] as List;
     final options = <FoodEnergy>[];
     for (final food in foods) {
+      final macros = <int, double>{};
+      for (final entry in (food['foodNutrients'] as List? ?? [])) {
+        if (entry['unitName'].toString().toLowerCase() == 'g' &&
+            entry['value'] is num &&
+            entry['nutrientId'] is int) {
+          macros[entry['nutrientId']] = (entry['value'] as num).toDouble();
+        }
+      }
       for (final nutrient in (food['foodNutrients'] as List? ?? [])) {
         if (nutrient['nutrientId'] == 1008 &&
             nutrient['unitName'].toString().toUpperCase() == 'KCAL' &&
@@ -70,6 +90,9 @@ class NutritionService {
             FoodEnergy(
               food['description'],
               (nutrient['value'] as num).toDouble(),
+              protein: macros[1003],
+              carbs: macros[1005],
+              fat: macros[1004],
             ),
           );
           break;

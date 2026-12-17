@@ -4,6 +4,12 @@ service cloud.firestore {
     function own(uid) {
       return request.auth != null && request.auth.uid == uid;
     }
+    match /users/{uid}/settings/appearance {
+      allow get: if own(uid);
+      allow create, update: if own(uid)
+        && request.resource.data.keys().hasOnly(['theme'])
+        && request.resource.data.theme in ['system','light','dark'];
+    }
     match /users/{uid}/settings/pantry {
       allow get, delete: if own(uid);
       allow create, update: if own(uid)

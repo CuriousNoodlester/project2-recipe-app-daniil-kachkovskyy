@@ -184,6 +184,10 @@ class ProfileScreen extends StatelessWidget {
             ),
           ),
           const Divider(),
+          if (settings.failed)
+            const Text(
+              'Não foi possível sincronizar o tema. Verifica as regras do Firestore.',
+            ),
           DropdownButton<ThemeMode>(
             value: settings.mode,
             isExpanded: true,

@@ -27,6 +27,15 @@ class PlannerService {
         },
       );
 
+  Future<void> clearWeek(DateTime start) async {
+    final batch = user.firestore.batch();
+    for (var i = 0; i < 7; i++) {
+      batch.delete(user.collection('mealPlans').doc(dayId(shiftDay(start, i))));
+    }
+    batch.delete(list(start));
+    await batch.commit();
+  }
+
   Future<void> change(
     String day,
     String slot,

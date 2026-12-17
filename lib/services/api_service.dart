@@ -1,3 +1,4 @@
+import 'api_cache.dart';
 import '../models/ingredient.dart';
 
 import 'dart:convert';
@@ -91,8 +92,9 @@ class ApiService {
       '/api/json/v1/1/search.php',
       params,
     );
-    final response = await (client == null ? http.get(uri) : client.get(uri))
-        .timeout(const Duration(seconds: 12));
+    final response =
+        await (client == null ? ApiCache.shared.get(uri) : client.get(uri))
+            .timeout(const Duration(seconds: 12));
     if (response.statusCode != 200) {
       throw Exception('HTTP ${response.statusCode}');
     }

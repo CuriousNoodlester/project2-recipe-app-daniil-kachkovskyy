@@ -1,9 +1,12 @@
+import 'storage_service.dart';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/recipe.dart';
 
 class FirestoreService {
   final CollectionReference recipesCollection;
+  late final media = StorageService(recipesCollection.parent!.id);
 
   FirestoreService(String userId)
     : recipesCollection = FirebaseFirestore.instance
@@ -32,7 +35,15 @@ class FirestoreService {
 
   // Delete
   Future<void> deleteRecipe(String id) async {
-    await recipesCollection.doc(id).delete();
+    // Keep the recipe if cleanup fails so the operation can be retried.
+    final doc = recipesCollection.doc(id);
+    final data =
+        (await doc.get(const GetOptions(source: Source.server))).data()
+            as Map<String, dynamic>?;
+    if (data?['hasMedia'] == true) {
+      await media.clear(id);
+    }
+    await doc.delete();
   }
 
   // Update favourite
