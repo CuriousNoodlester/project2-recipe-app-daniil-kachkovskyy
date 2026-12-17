@@ -39,6 +39,10 @@ dependencies:
   provider: 6.0.0
   http: 1.1.0
   firebase_auth: ^6.1.1
+  firebase_storage: ^13.0.3
+  image_picker: ^1.2.4
+  video_player: ^2.14.1
+  mobile_scanner: ^7.5.1
 
 dev_dependencies:
   flutter_test:

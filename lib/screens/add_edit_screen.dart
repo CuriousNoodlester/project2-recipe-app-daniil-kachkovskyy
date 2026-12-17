@@ -1,3 +1,5 @@
+import 'scanner_screen.dart';
+
 import 'package:flutter/material.dart';
 
 import '../models/recipe.dart';
@@ -189,6 +191,22 @@ class _AddEditScreenState extends State<AddEditScreen> {
 
               const SizedBox(height: 16),
 
+              TextButton.icon(
+                onPressed: () async {
+                  FocusScope.of(context).unfocus();
+                  final item = await Navigator.push<String>(
+                    context,
+                    MaterialPageRoute(builder: (_) => const ScannerScreen()),
+                  );
+                  if (!mounted || item == null) return;
+                  final old = ingredientsController.text.trimRight();
+                  ingredientsController.text = old.isEmpty
+                      ? item
+                      : '$old\n$item';
+                },
+                icon: const Icon(Icons.qr_code_scanner),
+                label: const Text('Ler código de barras ou QR'),
+              ),
               TextFormField(
                 controller: ingredientsController,
                 maxLines: 4,
