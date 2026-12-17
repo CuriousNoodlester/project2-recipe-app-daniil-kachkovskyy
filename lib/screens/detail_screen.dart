@@ -1,0 +1,109 @@
+import 'package:provider/provider.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import '../services/firestore_service.dart';
+
+import 'package:flutter/material.dart';
+
+import '../models/recipe.dart';
+
+class DetailScreen extends StatefulWidget {
+  final Recipe recipe;
+  const DetailScreen({super.key, required this.recipe});
+  @override
+  State<DetailScreen> createState() => _DetailScreenState();
+}
+
+class _DetailScreenState extends State<DetailScreen> {
+  late final service = context.read<FirestoreService>();
+  late final updates = service.recipesCollection
+      .doc(widget.recipe.id)
+      .snapshots();
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<DocumentSnapshot>(
+      stream: updates,
+      builder: (context, snapshot) {
+        if (snapshot.hasError ||
+            (snapshot.hasData && !snapshot.requireData.exists)) {
+          return Scaffold(
+            appBar: AppBar(),
+            body: const Center(child: Text('Receita indisponível.')),
+          );
+        }
+        final recipe = snapshot.hasData
+            ? Recipe.fromFirestore(snapshot.requireData)
+            : widget.recipe;
+        return Scaffold(
+          appBar: AppBar(
+            title: Text(recipe.name),
+
+            actions: [
+              IconButton(
+                icon: Icon(
+                  recipe.isFavorite ? Icons.favorite : Icons.favorite_border,
+                  color: recipe.isFavorite ? Colors.red : null,
+                ),
+
+                onPressed: () {
+                  service.toggleFavorite(recipe).catchError((Object error) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Erro ao atualizar favoritos.'),
+                        ),
+                      );
+                    }
+                  });
+                },
+              ),
+            ],
+          ),
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.restaurant),
+                    const SizedBox(width: 8),
+                    Text(recipe.category),
+
+                    const SizedBox(width: 24),
+
+                    const Icon(Icons.timer),
+                    const SizedBox(width: 8),
+                    Text('${recipe.cookingTime} min'),
+                  ],
+                ),
+
+                const SizedBox(height: 24),
+
+                const Text(
+                  'Ingredientes',
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                ),
+
+                const SizedBox(height: 8),
+
+                Text(recipe.ingredients),
+
+                const SizedBox(height: 24),
+
+                const Text(
+                  'Preparação',
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                ),
+
+                const SizedBox(height: 8),
+
+                Text(recipe.instructions),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
