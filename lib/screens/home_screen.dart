@@ -1,3 +1,4 @@
+import 'pantry_screen.dart';
 import 'planner_screen.dart';
 
 import 'dart:async';
@@ -161,11 +162,41 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'As minhas receitas',
-                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'As minhas receitas',
+                        style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    TextButton.icon(
+                      icon: const Icon(Icons.kitchen_outlined),
+                      label: const Text('Despensa'),
+                      onPressed: () async {
+                        final copy = await Navigator.push<Recipe>(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const PantryScreen(),
+                          ),
+                        );
+                        if (!mounted || copy == null) return;
+                        searchController.clear();
+                        setState(() {
+                          selectedFilter = 'Todas';
+                          searchQuery = '';
+                        });
+                        await saveChange(
+                          firestoreService.addRecipe(copy),
+                          'Receita adaptada guardada!',
+                        );
+                      },
+                    ),
+                  ],
                 ),
-
                 const SizedBox(height: 16),
 
                 TextField(

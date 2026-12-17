@@ -4,6 +4,14 @@ service cloud.firestore {
     function own(uid) {
       return request.auth != null && request.auth.uid == uid;
     }
+    match /users/{uid}/settings/pantry {
+      allow get, delete: if own(uid);
+      allow create, update: if own(uid)
+        && request.resource.data.keys().hasOnly(['have','avoid','preferences'])
+        && request.resource.data.have is string && request.resource.data.have.size() <= 1500
+        && request.resource.data.avoid is string && request.resource.data.avoid.size() <= 1500
+        && request.resource.data.preferences is list && request.resource.data.preferences.size() <= 3;
+    }
     match /users/{uid}/recipes/{id} {
       allow read, write: if own(uid);
     }
@@ -25,3 +33,4 @@ service cloud.firestore {
     }
   }
 }
+
