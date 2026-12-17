@@ -1,3 +1,5 @@
+import 'planner_screen.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -93,6 +95,14 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        leading: IconButton(
+          tooltip: 'Plano semanal',
+          icon: const Icon(Icons.calendar_month_outlined),
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const PlannerScreen()),
+          ),
+        ),
         title: const Text('Plated'),
         centerTitle: true,
         actions: [

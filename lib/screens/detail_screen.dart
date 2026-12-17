@@ -1,3 +1,5 @@
+import 'nutrition_screen.dart';
+
 import 'package:provider/provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
@@ -121,6 +123,15 @@ class _DetailScreenState extends State<DetailScreen> {
                 const SizedBox(height: 8),
 
                 Text(recipe.instructions),
+                const SizedBox(height: 18),
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => NutritionScreen(recipe)),
+                  ),
+                  icon: const Icon(Icons.calculate_outlined),
+                  label: const Text('Calcular energia'),
+                ),
               ],
             ),
           ),

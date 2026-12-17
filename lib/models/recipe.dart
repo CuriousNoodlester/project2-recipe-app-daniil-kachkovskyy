@@ -2,13 +2,31 @@ import 'ingredient.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-const List<String> categories = [
-  'Pequeno-almoço',
-  'Almoço',
-  'Lanche',
-  'Jantar',
-  'Sobremesa',
-];
+const mainMeal = 'Almoço/Jantar';
+const categories = ['Pequeno-almoço', mainMeal, 'Lanche', 'Sobremesa'];
+
+String recipeCategory(String value) {
+  switch (value.trim().toLowerCase()) {
+    case 'almoço':
+    case 'almoco':
+    case 'jantar':
+    case 'almoço / jantar':
+    case 'almoço/jantar':
+      return mainMeal;
+    default:
+      return value.trim();
+  }
+}
+
+String slotCategory(String slot) => switch (slot) {
+  'breakfast' => 'Pequeno-almoço',
+  'lunch' || 'dinner' => mainMeal,
+  'snack' => 'Lanche',
+  _ => throw ArgumentError('Refeição desconhecida'),
+};
+
+bool fitsMeal(String slot, String category) =>
+    slotCategory(slot) == recipeCategory(category);
 
 class Recipe {
   final String id;
@@ -23,12 +41,12 @@ class Recipe {
   Recipe({
     this.id = '',
     required this.name,
-    required this.category,
+    required String category,
     required this.cookingTime,
     required this.items,
     required this.instructions,
     this.isFavorite = false,
-  });
+  }) : category = recipeCategory(category);
 
   factory Recipe.fromFirestore(DocumentSnapshot doc) {
     final data = doc.data() as Map<String, dynamic>;

@@ -1,8 +1,27 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /users/{userId}/recipes/{recipeId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+    function own(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    match /users/{uid}/recipes/{id} {
+      allow read, write: if own(uid);
+    }
+    match /users/{uid}/mealPlans/{day} {
+      allow read, delete: if own(uid);
+      allow create, update: if own(uid)
+        && request.resource.data.keys().hasOnly(['breakfast','lunch','snack','dinner'])
+        && request.resource.data.get('breakfast','') is string
+        && request.resource.data.get('lunch','') is string
+        && request.resource.data.get('snack','') is string
+        && request.resource.data.get('dinner','') is string;
+    }
+    match /users/{uid}/shoppingLists/{week} {
+      allow read, delete: if own(uid);
+      allow create, update: if own(uid)
+        && request.resource.data.keys().hasOnly(['checked','updatedAt'])
+        && request.resource.data.checked is list
+        && request.resource.data.updatedAt == request.time;
     }
   }
 }
