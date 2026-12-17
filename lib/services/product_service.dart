@@ -10,8 +10,9 @@ class ProductService {
       if (text.isEmpty ||
           text.length > 100 ||
           text.contains('://') ||
-          RegExp(r'^[0-9]+$').hasMatch(text))
+          RegExp(r'^[0-9]+$').hasMatch(text)) {
         return null;
+      }
       return text;
     }
     final uri = Uri.https(
@@ -28,8 +29,9 @@ class ProductService {
                 : client.get(uri, headers: headers))
             .timeout(const Duration(seconds: 8));
     if (response.statusCode == 404) return null;
-    if (response.statusCode != 200)
+    if (response.statusCode != 200) {
       throw Exception('HTTP ${response.statusCode}');
+    }
     final product = jsonDecode(utf8.decode(response.bodyBytes))['product'];
     if (product is Map) {
       for (final field in ['product_name_pt', 'product_name']) {

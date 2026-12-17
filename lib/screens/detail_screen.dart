@@ -87,7 +87,29 @@ class _DetailScreenState extends State<DetailScreen> {
 
                 const SizedBox(height: 8),
 
-                Text(recipe.ingredients),
+                for (final item in recipe.items)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(flex: 3, child: Text(item.name)),
+                        if (item.quantity.isNotEmpty) ...[
+                          const SizedBox(width: 12),
+                          Flexible(
+                            flex: 2,
+                            child: Text(
+                              item.quantity,
+                              textAlign: TextAlign.end,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
 
                 const SizedBox(height: 24),
 

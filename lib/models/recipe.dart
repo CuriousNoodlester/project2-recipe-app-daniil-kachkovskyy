@@ -1,3 +1,5 @@
+import 'ingredient.dart';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 const List<String> categories = [
@@ -13,7 +15,8 @@ class Recipe {
   final String name;
   final String category;
   final int cookingTime;
-  final String ingredients;
+  final List<Ingredient> items;
+  String get ingredients => items.map((i) => i.label).join('\n');
   final String instructions;
   bool isFavorite;
 
@@ -22,7 +25,7 @@ class Recipe {
     required this.name,
     required this.category,
     required this.cookingTime,
-    required this.ingredients,
+    required this.items,
     required this.instructions,
     this.isFavorite = false,
   });
@@ -35,7 +38,7 @@ class Recipe {
       name: data['name'] ?? '',
       category: data['category'] ?? '',
       cookingTime: data['cookingTime'] ?? 0,
-      ingredients: data['ingredients'] ?? '',
+      items: Ingredient.read(data),
       instructions: data['instructions'] ?? '',
       isFavorite: data['isFavorite'] ?? false,
     );
@@ -47,6 +50,7 @@ class Recipe {
       'category': category,
       'cookingTime': cookingTime,
       'ingredients': ingredients,
+      'ingredientRows': items.map((i) => i.toMap()).toList(),
       'instructions': instructions,
       'isFavorite': isFavorite,
     };

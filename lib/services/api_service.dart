@@ -1,26 +1,30 @@
+import '../models/ingredient.dart';
+
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
 class Meal {
-  final String name, photo, ingredients, instructions;
-  const Meal(this.name, this.photo, this.ingredients, this.instructions);
+  final String name, photo, instructions;
+  final List<Ingredient> items;
+  String get ingredients => items.map((i) => i.label).join('\n');
+  const Meal(this.name, this.photo, this.items, this.instructions);
 
   factory Meal.fromJson(Map<String, dynamic> data) {
     String field(String key) => (data[key] as String? ?? '').trim();
     final name = field('strMeal');
     if (name.isEmpty) throw const FormatException();
-    final ingredients = <String>[];
+    final ingredients = <Ingredient>[];
     for (int i = 1; i <= 20; i++) {
       final ingredient = field('strIngredient$i');
       if (ingredient.isEmpty) continue;
       final measure = field('strMeasure$i');
-      ingredients.add('$measure $ingredient'.trim());
+      ingredients.add(Ingredient(ingredient, measure));
     }
     return Meal(
       name,
       field('strMealThumb'),
-      ingredients.join('\n'),
+      ingredients,
       field('strInstructions'),
     );
   }

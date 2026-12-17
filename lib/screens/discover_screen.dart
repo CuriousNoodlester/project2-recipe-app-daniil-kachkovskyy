@@ -42,7 +42,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
       name: meal.name,
       category: '',
       cookingTime: 0,
-      ingredients: meal.ingredients,
+      items: meal.items,
       instructions: meal.instructions,
     );
     final saved = await Navigator.push<Recipe>(

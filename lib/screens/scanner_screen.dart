@@ -1,3 +1,5 @@
+import '../widgets/ingredient_fields.dart';
+
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
@@ -10,13 +12,13 @@ class ScannerScreen extends StatefulWidget {
 }
 
 class _ScannerScreenState extends State<ScannerScreen> {
-  final name = TextEditingController();
+  final draft = IngredientDraft();
   String? scanned;
   bool loading = false;
   String? warning;
   @override
   void dispose() {
-    name.dispose();
+    draft.dispose();
     super.dispose();
   }
 
@@ -31,9 +33,10 @@ class _ScannerScreenState extends State<ScannerScreen> {
     try {
       final result = await ProductService.ingredient(code);
       if (!mounted) return;
-      name.text = result ?? '';
-      if (result == null)
+      draft.name.text = result ?? '';
+      if (result == null) {
         warning = 'Produto não encontrado. Escreve o nome do ingrediente.';
+      }
     } catch (_) {
       warning = 'Não foi possível consultar o produto. Podes escrever o nome.';
     } finally {
@@ -77,18 +80,12 @@ class _ScannerScreenState extends State<ScannerScreen> {
                   warning ?? 'Confirma o ingrediente e acrescenta a quantidade, se quiseres.',
                 ),
                 const SizedBox(height: 16),
-                TextField(
-                  controller: name,
-                  decoration: const InputDecoration(
-                    labelText: 'Ingrediente',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
+                IngredientFields(draft: draft),
                 const SizedBox(height: 12),
                 FilledButton(
                   onPressed: () {
-                    final value = name.text.trim();
-                    if (value.isEmpty) {
+                    final value = draft.value;
+                    if (value.name.isEmpty) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(content: Text('Indica o ingrediente.')),
                       );
@@ -100,7 +97,8 @@ class _ScannerScreenState extends State<ScannerScreen> {
                 ),
                 TextButton(
                   onPressed: () => setState(() {
-                    name.clear();
+                    draft.name.clear();
+                    draft.quantity.clear();
                     warning = null;
                     scanned = null;
                   }),

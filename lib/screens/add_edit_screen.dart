@@ -1,3 +1,5 @@
+import '../widgets/ingredient_fields.dart';
+import '../models/ingredient.dart';
 import 'scanner_screen.dart';
 
 import 'package:flutter/material.dart';
@@ -18,7 +20,7 @@ class _AddEditScreenState extends State<AddEditScreen> {
 
   final nameController = TextEditingController();
   final timeController = TextEditingController();
-  final ingredientsController = TextEditingController();
+  final rows = <IngredientDraft>[];
   final instructionsController = TextEditingController();
 
   String? selectedCategory;
@@ -26,6 +28,10 @@ class _AddEditScreenState extends State<AddEditScreen> {
   @override
   void initState() {
     super.initState();
+    for (final item in widget.recipe?.items ?? <Ingredient>[]) {
+      rows.add(IngredientDraft(item));
+    }
+    if (rows.isEmpty) rows.add(IngredientDraft());
 
     if (widget.recipe != null) {
       final recipe = widget.recipe!;
@@ -34,7 +40,7 @@ class _AddEditScreenState extends State<AddEditScreen> {
       if (recipe.cookingTime > 0) {
         timeController.text = recipe.cookingTime.toString();
       }
-      ingredientsController.text = recipe.ingredients;
+
       instructionsController.text = recipe.instructions;
       if (categories.contains(recipe.category)) {
         selectedCategory = recipe.category;
@@ -46,7 +52,9 @@ class _AddEditScreenState extends State<AddEditScreen> {
   void dispose() {
     nameController.dispose();
     timeController.dispose();
-    ingredientsController.dispose();
+    for (final row in rows) {
+      row.dispose();
+    }
     instructionsController.dispose();
     super.dispose();
   }
@@ -93,7 +101,7 @@ class _AddEditScreenState extends State<AddEditScreen> {
       name: nameController.text.trim(),
       category: selectedCategory!,
       cookingTime: int.parse(timeController.text),
-      ingredients: ingredientsController.text.trim(),
+      items: rows.map((row) => row.value).toList(),
       instructions: instructionsController.text.trim(),
       isFavorite: widget.recipe?.isFavorite ?? false,
     );
@@ -191,42 +199,66 @@ class _AddEditScreenState extends State<AddEditScreen> {
 
               const SizedBox(height: 16),
 
-              TextButton.icon(
-                onPressed: () async {
-                  FocusScope.of(context).unfocus();
-                  final item = await Navigator.push<String>(
-                    context,
-                    MaterialPageRoute(builder: (_) => const ScannerScreen()),
-                  );
-                  if (!mounted || item == null) return;
-                  final old = ingredientsController.text.trimRight();
-                  ingredientsController.text = old.isEmpty
-                      ? item
-                      : '$old\n$item';
-                },
-                icon: const Icon(Icons.qr_code_scanner),
-                label: const Text('Ler código de barras ou QR'),
+              Text(
+                'Ingredientes',
+                style: Theme.of(context).textTheme.titleMedium,
               ),
-              TextFormField(
-                controller: ingredientsController,
-                maxLines: 4,
-
-                decoration: const InputDecoration(
-                  labelText: 'Ingredientes',
-                  alignLabelWithHint: true,
-                  border: OutlineInputBorder(),
+              const SizedBox(height: 4),
+              Text(
+                'Quantidade opcional · 150 g, 330 ml, 2 un. ou q.b.',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              const SizedBox(height: 14),
+              for (final row in rows)
+                Padding(
+                  key: ObjectKey(row),
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: IngredientFields(
+                    draft: row,
+                    onRemove: rows.length == 1
+                        ? null
+                        : () {
+                            setState(() => rows.remove(row));
+                            row.dispose();
+                          },
+                  ),
                 ),
-
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Introduza os ingredientes';
-                  }
-                  return null;
-                },
+              Wrap(
+                spacing: 8,
+                children: [
+                  TextButton.icon(
+                    onPressed: () => setState(() {
+                      rows.add(IngredientDraft());
+                    }),
+                    icon: const Icon(Icons.add),
+                    label: const Text('Adicionar linha'),
+                  ),
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.qr_code_scanner),
+                    label: const Text('Ler código'),
+                    onPressed: () async {
+                      FocusScope.of(context).unfocus();
+                      final item = await Navigator.push<Ingredient>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const ScannerScreen(),
+                        ),
+                      );
+                      if (!mounted || item == null) return;
+                      final index = rows.indexWhere((r) => r.empty);
+                      setState(() {
+                        if (index < 0) {
+                          rows.add(IngredientDraft(item));
+                        } else {
+                          rows[index].name.text = item.name;
+                          rows[index].quantity.text = item.quantity;
+                        }
+                      });
+                    },
+                  ),
+                ],
               ),
-
-              const SizedBox(height: 16),
-
+              const SizedBox(height: 18),
               TextFormField(
                 controller: instructionsController,
                 maxLines: 6,
